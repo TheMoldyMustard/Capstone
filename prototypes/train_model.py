@@ -1,4 +1,4 @@
-import pandas as pd
+﻿import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder
 from sklearn.ensemble import RandomForestClassifier
@@ -51,8 +51,8 @@ def main():
     print(classification_report(y_test, rf_preds))
 
     # Save the trained model and feature columns
-    joblib.dump(rf_clf, "rf_model.pkl")
-    joblib.dump(list(X.columns), "model_columns.pkl")
+    joblib.dump(rf_clf, "models/rf_model.pkl")
+    joblib.dump(list(X.columns), "models/model_columns.pkl")
     print("\nModel saved as 'rf_model.pkl'")
 
     # 2. XGBoost Classifier

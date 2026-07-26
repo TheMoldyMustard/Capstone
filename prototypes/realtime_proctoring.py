@@ -1,4 +1,4 @@
-"""
+﻿"""
 realtime_proctoring.py
 ======================
 AI-powered real-time exam proctoring with:
@@ -55,15 +55,15 @@ TRAIN_W, TRAIN_H = 640, 480
 PHONE_LABELS     = {"cell phone"}
 
 MODELS = {
-    "face_landmarker.task": (
+    "models/face_landmarker.task": (
         "https://storage.googleapis.com/mediapipe-models/"
         "face_landmarker/face_landmarker/float16/1/face_landmarker.task"
     ),
-    "hand_landmarker.task": (
+    "models/hand_landmarker.task": (
         "https://storage.googleapis.com/mediapipe-models/"
         "hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
     ),
-    "efficientdet.tflite": (
+    "models/efficientdet.tflite": (
         "https://storage.googleapis.com/mediapipe-models/"
         "object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite"
     ),
@@ -916,8 +916,8 @@ def main():
 
     # ── Load ML model ─────────────────────────────────────────────────────────
     try:
-        rf_model      = joblib.load("rf_model.pkl")
-        model_columns = joblib.load("model_columns.pkl")
+        rf_model      = joblib.load("models/rf_model.pkl")
+        model_columns = joblib.load("models/model_columns.pkl")
         print("ML model loaded.")
     except FileNotFoundError:
         print("Run train_model.py first.")
@@ -929,19 +929,19 @@ def main():
     # ── MediaPipe detectors ───────────────────────────────────────────────────
     print("Initialising detectors...")
     face_lm = FaceLandmarker.create_from_options(FaceLandmarkerOptions(
-        base_options=BaseOptions(model_asset_path="face_landmarker.task"),
+        base_options=BaseOptions(model_asset_path="models/face_landmarker.task"),
         running_mode=VisionRunningMode.IMAGE,
         output_face_blendshapes=False,
         output_facial_transformation_matrixes=False,
         num_faces=4,
     ))
     hand_lm = HandLandmarker.create_from_options(HandLandmarkerOptions(
-        base_options=BaseOptions(model_asset_path="hand_landmarker.task"),
+        base_options=BaseOptions(model_asset_path="models/hand_landmarker.task"),
         running_mode=VisionRunningMode.IMAGE,
         num_hands=2,
     ))
     obj_det = ObjectDetector.create_from_options(ObjectDetectorOptions(
-        base_options=BaseOptions(model_asset_path="efficientdet.tflite"),
+        base_options=BaseOptions(model_asset_path="models/efficientdet.tflite"),
         running_mode=VisionRunningMode.IMAGE,
         score_threshold=0.4,
     ))

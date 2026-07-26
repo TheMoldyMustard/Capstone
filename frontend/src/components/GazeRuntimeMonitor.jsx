@@ -29,16 +29,13 @@ import React, {
 } from 'react';
 import { FaceMesh }  from '@mediapipe/face_mesh';
 import { Camera }    from '@mediapipe/camera_utils';
+import {
+  computeHeadPose,
+  buildEffectiveBounds,
+  isInSafeZone as poseInSafeZone,
+} from '../utils/poseMath';
 
-// ─── MediaPipe landmark indices (468-point Face Mesh) ────────────────────────
-const LM = {
-  NOSE_TIP:   4,
-  CHIN:       152,
-  LEFT_EYE:   33,    // outer corner
-  RIGHT_EYE:  263,   // outer corner
-};
 
-// ─── Status enum ─────────────────────────────────────────────────────────────
 const STATUS = Object.freeze({
   INITIALIZING: 'INITIALIZING',
   NORMAL:       'NORMAL',
@@ -88,43 +85,6 @@ const STATUS_UI = {
   },
 };
 
-// ─── Head-pose math (matches Python compute_head_pose formula) ────────────────
-/**
- * Extracts head pitch and yaw from 468 Face Mesh landmarks.
- * Uses the same neutral offset (0.55) and scale (×60 / ×200) as the Python
- * realtime_proctoring.py backend so safeZone bounds are numerically consistent.
- *
- * @param {Array<{x,y,z}>} lms  Normalised landmark array (values 0–1 in x,y)
- * @returns {{ pitch: number, yaw: number, roll: number }}
- */
-function computeHeadPose(lms) {
-  const nose  = lms[LM.NOSE_TIP];
-  const chin  = lms[LM.CHIN];
-  const leye  = lms[LM.LEFT_EYE];
-  const reye  = lms[LM.RIGHT_EYE];
-
-  const cx    = (leye.x + reye.x) / 2;
-  const cy    = (leye.y + reye.y) / 2;
-  const faceH = Math.abs(chin.y - cy) + 1e-6;
-
-  const yaw   = (nose.x - cx) * 200;
-  const pitch = ((nose.y - cy) / faceH - 0.55) * 60;
-  const roll  = (Math.atan2(reye.y - leye.y, reye.x - leye.x) * 180) / Math.PI;
-
-  return { pitch, yaw, roll };
-}
-
-/**
- * Expand a [min, max] interval symmetrically outward from its centre by `margin`.
- * e.g. expandBounds(-5, 10, 1.10) → centre=2.5, half=7.5→8.25 → [-5.75, 10.75]
- * Works correctly for all-negative and mixed-sign ranges.
- */
-function expandBounds(min, max, margin) {
-  const centre   = (min + max) / 2;
-  const halfSpan = ((max - min) / 2) * margin;
-  return { lo: centre - halfSpan, hi: centre + halfSpan };
-}
-
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Component
@@ -153,17 +113,13 @@ export default function GazeRuntimeMonitor({
   const [cameraError,  setCameraError]  = useState(null);
 
   // ── Derived: effective bounds with tolerance margin ─────────────────────────
-  const bounds = useMemo(() => ({
-    pitch: expandBounds(safeZone.pitchMin, safeZone.pitchMax, toleranceMargin),
-    yaw:   expandBounds(safeZone.yawMin,   safeZone.yawMax,   toleranceMargin),
-  }), [safeZone, toleranceMargin]);
+  const bounds = useMemo(
+    () => buildEffectiveBounds(safeZone, toleranceMargin),
+    [safeZone, toleranceMargin],
+  );
 
   const isInSafeZone = useCallback(
-    (pitch, yaw) =>
-      pitch >= bounds.pitch.lo &&
-      pitch <= bounds.pitch.hi &&
-      yaw   >= bounds.yaw.lo   &&
-      yaw   <= bounds.yaw.hi,
+    (pitch, yaw) => poseInSafeZone(pitch, yaw, bounds),
     [bounds],
   );
 
